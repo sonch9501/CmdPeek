@@ -1,42 +1,101 @@
+<div align="center">
+
+<img src="docs/assets/icon.png" alt="CmdPeek icon" width="128">
+
 # CmdPeek
 
-⌘キーを約1秒押し続けると、前面アプリのメニューバーからショートカット一覧を表示する macOS 用アプリ（MVP・個人用）。
+**Hold ⌘. See every shortcut.**
 
-- 対象: macOS 27 以降（Liquid Glass 前提）
-- 配布: DMG 直配布
-- 名前は仮。必要に応じて変更
+A tiny macOS menu bar app: press and hold the Command key for about a second,<br>
+and a Liquid Glass panel shows every keyboard shortcut of the app you're using.
 
-## ファイル構成
+[English](README.md) · [日本語](README.ja.md)
 
+![macOS 27+](https://img.shields.io/badge/macOS-27%2B-000000?logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)
+![Status](https://img.shields.io/badge/status-MVP-orange)
+
+</div>
+
+---
+
+## Why?
+
+Every Mac app has dozens of shortcuts hidden in its menus. You know they exist, but opening each menu
+to look them up breaks your flow. Older tools that solve this feel dated next to modern macOS.
+
+**CmdPeek** brings the "hold ⌘ to peek" idea to the Liquid Glass era — native SwiftUI, a floating glass
+panel, and nothing to configure.
+
+## How it works
+
+1. Hold **⌘** for ~1 second in any app.
+2. CmdPeek reads the front app's menu bar through the macOS Accessibility API.
+3. Every menu item that has a shortcut appears, grouped by menu, in a floating glass panel.
+4. Release ⌘ (or press another key) and it disappears.
+
+It works with **any app that puts its shortcuts in the menu bar** — no per-app setup, no shortcut database.
+
+## Features
+
+- ⌘ long-press detection that stays out of the way of normal ⌘ shortcuts
+- Live shortcut list read from the app itself, so it's always up to date
+- Grouped by menu (File, Edit, View…) in multiple columns
+- Native **Liquid Glass** look (SwiftUI + `NSPanel`)
+- Menu bar only — no Dock icon, no windows
+
+## Build & install
+
+**Requirements:** macOS 27 or later, Xcode with the macOS 27 SDK.
+
+```bash
+git clone https://github.com/sonch9501/CmdPeek.git
+cd CmdPeek
+open CmdPeek.xcodeproj        # set your own Signing Team, then Run
 ```
+
+Or build a DMG:
+
+```bash
+chmod +x scripts/build_dmg.sh
+./scripts/build_dmg.sh        # → dist/CmdPeek.dmg
+```
+
+> Signing with a Developer ID is recommended. With ad-hoc signing, macOS may reset the Accessibility permission after each rebuild.
+
+### First launch
+
+Open **System Settings → Privacy & Security → Accessibility** and allow **CmdPeek**.
+Then hold ⌘ in any app.
+
+App Sandbox is disabled on purpose: reading another app's menus requires Accessibility access, which the sandbox blocks.
+
+## Project structure
+
+```text
 CmdPeek/
-├── CmdPeek/
-│   ├── CmdPeekApp.swift          # エントリポイント、メニューバー常駐
-│   ├── HoldDetector.swift        # ⌘長押し検出
-│   ├── MenuReader.swift          # Accessibility API でメニュー項目を読む
-│   ├── ShortcutPanel.swift       # フローティング窓（NSPanel）
-│   └── ShortcutOverlayView.swift # Liquid Glass の SwiftUI 表示
-└── scripts/build_dmg.sh          # Release ビルド → DMG 作成
+├── CmdPeekApp.swift           # entry point, menu bar extra
+├── HoldDetector.swift         # ⌘ long-press detection
+├── MenuReader.swift           # reads menu items via the Accessibility API
+├── ShortcutPanel.swift        # floating NSPanel
+└── ShortcutOverlayView.swift  # Liquid Glass SwiftUI view
+scripts/build_dmg.sh           # Release build → DMG
 ```
 
-## Xcode プロジェクトの作り方（初回のみ）
+## Roadmap
 
-1. Xcode で **File > New > Project > macOS > App**（Interface: SwiftUI、Language: Swift）を選び、名前を `CmdPeek` にする。
-2. 自動生成された `CmdPeekApp.swift` と `ContentView.swift` を削除し、このリポジトリの `CmdPeek/*.swift` を追加する。
-3. ターゲット設定:
-   - **General > Minimum Deployments**: macOS 27.0
-   - **Info**: `LSUIElement` = `YES`（Dock に出さないメニューバーアプリにする）
-   - **Signing & Capabilities**: App Sandbox を削除（Accessibility で他アプリのメニューを読むため）。Hardened Runtime は有効のまま。
-   - 署名は Developer ID を推奨（ad-hoc 署名だと再ビルドのたびにアクセシビリティ権限が外れることがある）。
-4. `scripts/build_dmg.sh` に実行権限を付けて実行する: `chmod +x scripts/build_dmg.sh`
+- [ ] Special keys (arrows, Tab, Return…) via `AXMenuItemCmdVirtualKey`
+- [ ] Search inside the panel
+- [ ] Adjustable hold delay
+- [ ] Per-app ordering and favorites
 
-## 初回起動後
+## Known limitations
 
-システム設定 > プライバシーとセキュリティ > **アクセシビリティ** で CmdPeek を許可する。許可後、他アプリで ⌘ を1秒押すと一覧が出る。
+- Shortcuts whose key has no character (`AXMenuItemCmdChar` empty — arrows, Tab, etc.) are not shown yet.
+- Pressing another key while holding ⌘ closes the panel.
+- Shortcuts that an app doesn't expose in its menu bar can't be detected.
 
-## 既知の制限（MVP）
+## Contributing
 
-- 矢印キーやTabなど、`AXMenuItemCmdChar` が空の特殊キーは一覧に出ない（`AXMenuItemCmdVirtualKey` の対応は次段階）。
-- 検索機能、表示遅延の設定、アプリ別の並べ替えは未実装。
-- ⌘を押したまま別キーを押すと、表示は閉じる。
-- 動作確認は実機の macOS 27 で必要。Linux 環境ではビルドできないため、コードは未コンパイル。
+Issues and pull requests are welcome — especially for special-key support and search.
+If CmdPeek saves you a trip to the menu bar, a ⭐ helps others find it.
